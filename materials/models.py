@@ -104,3 +104,41 @@ class Bookmark(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.material.title}"
+
+# ================= NEW - SPONSOR SYSTEM =================
+# Added by Meta AI - Django Admin will still work, this uses same database
+
+class Sponsor(models.Model):
+    name = models.CharField(max_length=100)  # e.g. MUBAS, NBS Bank
+    logo = models.ImageField(upload_to='sponsors/', blank=True, null=True)
+    contact_person = models.CharField(max_length=100, blank=True)
+    phone = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
+    amount_paid = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+class Campaign(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending - Waiting for Owner'),
+        ('active', 'Active - Students Can See'),
+        ('paused', 'Paused by Owner'),
+        ('rejected', 'Rejected by Owner'),
+    ]
+    sponsor = models.ForeignKey(Sponsor, on_delete=models.CASCADE, related_name='campaigns')
+    title = models.CharField(max_length=200)  # e.g. September Intake Banner
+    description = models.TextField(blank=True)
+    image = models.ImageField(upload_to='campaigns/', blank=True, null=True)
+    link = models.URLField(blank=True)  # e.g. Apply Now link
+    target = models.CharField(max_length=100, default="All students")  # e.g. Form 4, Lilongwe
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.sponsor.name} - {self.title} - {self.status}"

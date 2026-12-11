@@ -52,6 +52,52 @@
         width: 100%;
         background: #e9ecef;
     }
+    /* SPONSOR */
+    .sponsor-card {
+        border: 1px solid #FFE082;
+        background: #FFFBEB;
+        border-radius: 16px;
+        overflow: hidden;
+    }
+    .sponsor-img {
+        height: 170px;
+        object-fit: cover;
+        width: 100%;
+        background: #fff;
+    }
+    .sponsor-badge {
+        font-size: 11px;
+        letter-spacing: 1px;
+        font-weight: 700;
+        color: #856404;
+    }
+    /* ===== CHEAP PHONE - Tecno Pop, Itel, Infinix Smart ===== */
+    @media (max-width: 576px) {
+        .hero { padding: 36px 0 !important; }
+        .hero h1 { font-size: 24px !important; line-height: 1.3; }
+        .hero p { font-size: 14px !important; }
+        .sponsor-img { height: 115px !important; }
+        .thumb-img { height: 135px !important; }
+        .search-pill input { font-size: 14px !important; padding: 10px 10px 10px 35px !important; }
+        .search-pill button { padding: 8px 16px !important; font-size: 14px; }
+        /* No hover lag on cheap phones */
+        .card-hover:hover { transform: none !important; box-shadow: 0 4px 10px rgba(0,0,0,0.08) !important; }
+        /* Bigger tap targets for fingers */
+        .btn { min-height: 38px; }
+    }
+    /* ===== TABLET / BIG PHONE ===== */
+    @media (min-width: 577px) and (max-width: 991px) {
+        .hero { padding: 60px 0; }
+        .sponsor-img { height: 150px; }
+        .thumb-img { height: 160px; }
+    }
+    /* ===== LAPTOP / DESKTOP ===== */
+    @media (min-width: 992px) {
+        .hero { padding: 80px 0; }
+        .container { max-width: 1140px; }
+        .sponsor-img { height: 180px; }
+        .thumb-img { height: 180px; }
+    }
 </style>
 </head><body>
 <nav class="navbar navbar-light bg-white shadow-sm sticky-top">
@@ -85,7 +131,6 @@
         <a href="#materials" class="btn btn-success btn-sm rounded-pill">
             Materials {{ total_count }}
         </a>
-        <!-- Contact Us LAST, after Login, Register, Materials -->
         <a href="https://wa.me/265998838491?text=Hi%20YAZA,%20I%20need%20help" class="btn btn-success btn-sm rounded-pill">
             Contact Us
         </a>
@@ -125,6 +170,41 @@
     {% endif %}
 </div>
 </section>
+
+<!-- SPONSORED - Only shows if you approved -->
+{% if campaigns and not q %}
+<section class="py-4 bg-white"><div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">✨ Sponsored • Supporting Free Education</h6>
+        <small class="text-muted">Ad</small>
+    </div>
+    <div class="row g-3">
+        {% for c in campaigns %}
+        <div class="col-12 col-md-6">
+            <div class="sponsor-card card-hover h-100">
+                {% if c.image %}
+                    <img src="{{ c.image.url }}" class="sponsor-img" alt="{{ c.title }}" loading="lazy" width="600" height="170">
+                {% elif c.sponsor.logo %}
+                    <img src="{{ c.sponsor.logo.url }}" class="sponsor-img" alt="{{ c.sponsor.name }}" loading="lazy" width="600" height="170">
+                {% endif %}
+                <div class="p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="sponsor-badge">SPONSORED BY {{ c.sponsor.name|upper }}</span>
+                        <span class="badge bg-light text-dark rounded-pill">{{ c.target }}</span>
+                    </div>
+                    <h6 class="fw-bold mt-2 mb-1">{{ c.title }}</h6>
+                    {% if c.description %}<p class="small text-muted mb-3">{{ c.description|truncatechars:110 }}</p>{% endif %}
+                    {% if c.link %}
+                    <a href="{{ c.link }}" target="_blank" class="btn btn-sm btn-dark rounded-pill px-3">Learn More →</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div></section>
+{% endif %}
+
 {% if not q %}
 <section class="py-5"><div class="container">
     <h5 class="mb-4 fw-bold">Browse by Category</h5>
@@ -178,7 +258,7 @@
             <div class="col-md-4 mb-4">
                 <div class="card h-100 card-hover border-0 shadow-sm overflow-hidden">
                     {% if mat.thumbnail %}
-                        <img src="{{ mat.thumbnail.url }}" class="thumb-img" alt="{{ mat.title }}">
+                        <img src="{{ mat.thumbnail.url }}" class="thumb-img" alt="{{ mat.title }}" loading="lazy" width="600" height="180">
                     {% else %}
                         <div class="thumb-img d-flex align-items-center justify-content-center" style="font-size:40px;">📄</div>
                     {% endif %}
@@ -241,7 +321,7 @@
                         <div class="col-md-4 col-sm-6 mb-4">
                             <div class="card h-100 card-hover border-0 shadow-sm overflow-hidden">
                                 {% if mat.thumbnail %}
-                                    <img src="{{ mat.thumbnail.url }}" class="thumb-img" alt="{{ mat.title }}">
+                                    <img src="{{ mat.thumbnail.url }}" class="thumb-img" alt="{{ mat.title }}" loading="lazy" width="600" height="180">
                                 {% else %}
                                     <div class="thumb-img d-flex align-items-center justify-content-center" style="font-size:40px;">📄</div>
                                 {% endif %}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<div style="max-width:900px;margin:0 auto;padding:20px;font-family:sans-serif">
+  <h1>Owner - Sponsor Dashboard</h1>
+  <p>Pending: <b>{{ pending_count }}</b> | Total Sponsors: {{ sponsors.count }}</p>
+  <p><a href="/admin/">← Go to Django Admin (Backup)</a></p>
+
+  <h2 style="color:orange">⏳ Pending - Waiting For You</h2>
+  {% for c in pending %}
+  <div style="border:1px solid #ddd;padding:15px;margin-bottom:10px;border-radius:10px">
+    <b>{{ c.sponsor.name }} - {{ c.title }}</b><br>
+    Price: MK {{ c.price }} | Target: {{ c.target }}<br>
+    {{ c.description }}<br><br>
+    <form method="post" action="{% url 'owner_campaign_action' c.pk %}" style="display:inline">
+      {% csrf_token %}
+      <button name="action" value="approve" style="background:green;color:white;padding:8px 15px;border:none;border-radius:5px">✓ Approve</button>
+      <button name="action" value="reject" style="background:red;color:white;padding:8px 15px;border:none;border-radius:5px">✕ Reject</button>
+    </form>
+  </div>
+  {% empty %}<p>No pending campaigns. Good!</p>{% endfor %}
+
+  <h2 style="color:green">✅ Active - Students Can See</h2>
+  {% for c in active %}
+  <div style="border:1px solid #ddd;padding:15px;margin-bottom:10px;border-radius:10px">
+    <b>{{ c.sponsor.name }} - {{ c.title }}</b><br>
+    <form method="post" action="{% url 'owner_campaign_action' c.pk %}" style="display:inline">
+      {% csrf_token %}
+      <button name="action" value="pause" style="background:orange;color:white;padding:8px 15px;border:none;border-radius:5px">⏸ Pause</button>
+    </form>
+  </div>
+  {% empty %}<p>No active campaigns.</p>{% endfor %}
+
+  <h2>⏸ Paused</h2>
+  {% for c in paused %}
+  <div style="border:1px solid #ddd;padding:15px;margin-bottom:10px;border-radius:10px">
+    <b>{{ c.sponsor.name }} - {{ c.title }}</b>
+    <form method="post" action="{% url 'owner_campaign_action' c.pk %}" style="display:inline">
+      {% csrf_token %}
+      <button name="action" value="resume" style="background:green;color:white;padding:8px 15px;border:none;border-radius:5px">▶ Resume</button>
+    </form>
+  </div>
+  {% empty %}<p>None paused.</p>{% endfor %}
+</div>
+{% endblock %}

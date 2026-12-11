@@ -1,8 +1,8 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from django.db.models import Q
-from .models import Category, Material, Bookmark
+from .models import Category, Material, Bookmark, Sponsor, Campaign
 
 # ==========================================
 # HOMEPAGE
@@ -21,12 +21,16 @@ def home(request):
             Q(slug__icontains=q)
         ).distinct()
 
+    # NEW: Students see ONLY active campaigns - pending/paused/rejected are hidden
+    active_campaigns = Campaign.objects.filter(status='active').select_related('sponsor')
+    active_campaigns = Campaign.objects.filter(status='active').select_related('sponsor')[:2]
     return render(request, 'home.html', {
         'categories': categories,
         'latest_materials': materials_qs[:12],
         'total_count': Material.objects.count(),
         'result_count': materials_qs.count(),
         'q': q,
+        'campaigns': active_campaigns,  # NEW - use in home.html
     })
 
 # ==========================================
@@ -82,3 +86,45 @@ def toggle_bookmark(request, material_id):
 # ==========================================
 def search(request):
     return home(request)
+
+# =========================================================
+# NEW - OWNER SPONSOR DASHBOARD
+# Same database as Django Admin - Both will stay in sync
+# =========================================================
+
+def is_owner(user):
+    return user.is_authenticated and user.is_superuser
+
+@login_required(login_url='/accounts/login/')
+@user_passes_test(is_owner, login_url='/accounts/login/')
+def owner_sponsors(request):
+    pending = Campaign.objects.filter(status='pending').select_related('sponsor')
+    active = Campaign.objects.filter(status='active').select_related('sponsor')
+    paused = Campaign.objects.filter(status='paused').select_related('sponsor')
+    rejected = Campaign.objects.filter(status='rejected').select_related('sponsor')
+    sponsors = Sponsor.objects.all()
+    return render(request, 'owner_sponsors.html', {
+        'pending': pending,
+        'active': active,
+        'paused': paused,
+        'rejected': rejected,
+        'sponsors': sponsors,
+        'pending_count': pending.count(),
+    })
+
+@login_required(login_url='/accounts/login/')
+@user_passes_test(is_owner, login_url='/accounts/login/')
+@require_POST
+def owner_campaign_action(request, pk):
+    campaign = get_object_or_404(Campaign, pk=pk)
+    action = request.POST.get('action')
+    if action == 'approve':
+        campaign.status = 'active'
+    elif action == 'reject':
+        campaign.status = 'rejected'
+    elif action == 'pause':
+        campaign.status = 'paused'
+    elif action == 'resume':
+        campaign.status = 'active'
+    campaign.save()
+    return redirect('owner_sponsors')
