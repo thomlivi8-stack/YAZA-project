@@ -93,7 +93,7 @@ def search(request):
 # =========================================================
 
 def is_owner(user):
-    return user.is_authenticated and user.is_superuser
+    return user.is_authenticated and user.is_superadmin
 
 @login_required(login_url='/accounts/login/')
 @user_passes_test(is_owner, login_url='/accounts/login/')
