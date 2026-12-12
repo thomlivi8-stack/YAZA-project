@@ -1,52 +1,161 @@
-{% extends 'base.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Log In - YAZALIB</title>
+<style>
+  /* RESET - works on every browser */
+  *{ -webkit-box-sizing:border-box; box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:rgba(0,0,0,0); }
+  html{ -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
+  body{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:#eef6f0; color:#0f172a; }
+  a{ -webkit-tap-highlight-color:transparent; }
 
+  .wrap{ min-height:100vh; display:-webkit-box; display:-ms-flexbox; display:flex; -webkit-box-align:start; -ms-flex-align:start; align-items:flex-start; -webkit-box-pack:center; -ms-flex-pack:center; justify-content:center; padding:12px 10px 28px; }
+  .card{ width:100%; max-width:440px; background:#fff; border-radius:20px; overflow:hidden; -webkit-box-shadow:0 10px 30px rgba(11,61,46,.14); box-shadow:0 10px 30px rgba(11,61,46,.14); border:1px solid #dbeadf; }
 
-{% block content %}
+  .head{ background:#0b3d2e; color:#fff; text-align:center; padding:26px 16px 20px; }
+  .logo{ font-size:23px; font-weight:900; letter-spacing:.5px; }
+  .logo span{ color:#fbbf24; }
+  .badge{ display:inline-block; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); padding:5px 11px; border-radius:999px; font-size:11px; font-weight:700; margin-top:10px; }
+  .head h2{ margin:12px 0 6px; font-size:22px; font-weight:800; line-height:1.25; }
+  .head p{ margin:0; font-size:14px; color:#d1fae5; line-height:1.5; }
+  .body{ padding:22px 16px 18px; }
 
-<section class="section-conten padding-y" style="min-height:84vh">
+  .field{ margin-bottom:13px; }
+  .field label{ display:block; font-size:13px; font-weight:700; margin-bottom:6px; }
+  .field label a{ float:right; color:#0b6e4f; font-weight:700; text-decoration:none; font-size:12.5px; }
+  .input-wrap{ position:relative; }
+  .input-wrap i{ position:absolute; left:13px; top:50%; margin-top:-10px; font-size:18px; font-style:normal; }
+  .field input{
+    width:100%; padding:13px 12px 13px 42px; border:1.5px solid #dbe7dd; border-radius:11px;
+    font-size:16px; /* 16px = stops iPhone zoom */
+    outline:none; background:#f8fafc; min-height:50px;
+    -webkit-appearance:none; appearance:none; border-radius:11px;
+  }
+  .field input:focus{ border-color:#0b6e4f; background:#fff; -webkit-box-shadow:0 0 0 3px rgba(11,110,79,.12); box-shadow:0 0 0 3px rgba(11,110,79,.12); }
 
-<!-- ============================ COMPONENT LOGIN   ================================= -->
+  .row-flex{ overflow:hidden; margin:2px 0 16px; }
+  .check{ float:left; font-size:13.5px; color:#475569; }
+  .check input{ width:18px; height:18px; vertical-align:middle; }
+  .forgot{ float:right; font-size:13.5px; color:#0b6e4f; font-weight:700; text-decoration:none; }
 
-{% if request.GET.command == 'verification' %}
+  .btn{ width:100%; padding:14px; border:0; border-radius:11px; background:#0b6e4f; color:#fff; font-size:16px; font-weight:800; cursor:pointer; min-height:52px; -webkit-appearance:none; appearance:none; }
+  .btn:active{ background:#0b3d2e; }
+  .divider{ text-align:center; margin:18px 0 14px; color:#94a3b8; font-size:11px; font-weight:700; letter-spacing:1px; }
+  .continue{ background:#f0fdf4; border:1px solid #dcfce7; border-radius:11px; padding:11px; text-align:center; font-size:13px; color:#14532d; line-height:1.6; }
+  .trust{ text-align:center; font-size:12.5px; color:#94a3b8; margin-top:12px; }
+  .foot{ text-align:center; margin-top:16px; font-size:14.5px; color:#475569; line-height:1.6; }
+  .foot a{ color:#0b6e4f; font-weight:800; text-decoration:none; }
+  .alert{ background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 11px; border-radius:10px; font-size:13.5px; margin-bottom:14px; word-wrap:break-word; }
+  .verify-box{ background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:16px; border-radius:13px; font-size:14px; line-height:1.7; text-align:center; word-wrap:break-word; }
+  .verify-box a{ color:#0b6e4f; font-weight:800; }
+  .quote{ text-align:center; font-size:12.5px; color:#64748b; font-style:italic; margin-top:16px; line-height:1.6; }
 
-<div class="container mx-auto alert alert-info text-center" role="alert" style="max-width:1020px; margin-top:100px;">
-Thank you for registering with us, we have send you a verification email to your email address [{{ request.GET.email }}] please verify
-<br><br>
-already registered? <a href="{% url 'login' %}">Login</a>
-</div>
+  /* VERY SMALL - Tecno Pop / 320px */
+  @media (max-width:340px){
+    .wrap{ padding:6px 6px 20px; }
+    .body{ padding:18px 12px 14px; }
+    .head{ padding:20px 12px 16px; }
+    .head h2{ font-size:19px; }
+    .card{ border-radius:14px; }
+    .row-flex{ text-align:center; }
+    .check, .forgot{ float:none; display:block; }
+    .forgot{ margin-top:8px; }
+  }
 
-{% else %}
+  /* MEDIUM PHONE - 375px iPhone / Samsung */
+  @media (min-width:341px) and (max-width:480px){
+    .head h2{ font-size:22px; }
+    .body{ padding:22px 18px 18px; }
+  }
 
-	<div class="card mx-auto" style="max-width: 380px; margin-top:100px;">
-       
-      <div class="card-body">
-      <h4 class="card-title mb-4">Sign in</h4>
-      {% include 'includes/alerts.html' %} 
-      <form action="{% url 'login' %}" method="POST">
-        {% csrf_token %}
-          <div class="form-group">
-			 <input type="email" class="form-control" placeholder="Email Address" name="email" >
-          </div> <!-- form-group// -->
-          <div class="form-group">
-			<input type="password" class="form-control" placeholder="Password" name="password">
-          </div> <!-- form-group// -->
-          
-          <div class="form-group">
-          	<a href="{% url 'password_reset' %}">Forgot Password?</a>
-           
-          </div> <!-- form-group form-check .// -->
-          <div class="form-group">
-              <button type="submit" class="btn btn-primary btn-block"> Login  </button>
-          </div> <!-- form-group// -->    
-      </form>
-      </div> <!-- card-body.// -->
-    </div> <!-- card .// -->
+  /* BIG PHONE / TABLET */
+  @media (min-width:481px){
+    .wrap{ -webkit-box-align:center; -ms-flex-align:center; align-items:center; padding:24px 16px; }
+    .body{ padding:26px 26px 22px; }
+    .head h2{ font-size:24px; }
+    .head{ padding:28px 22px 22px; }
+  }
 
-     <p class="text-center mt-4">Don't have account? <a href="{% url 'register' %}">Sign up</a></p>
-     <br><br>
-<!-- ============================ COMPONENT LOGIN  END.// ================================= -->
-{% endif %}
+  /* LANDSCAPE PHONE - keyboard open, small height */
+  @media (max-height:500px) and (orientation:landscape){
+    .wrap{ align-items:flex-start; padding:8px; }
+    .head{ padding:14px 12px; }
+    .head p{ display:none; }
+  }
 
+  /* iPhone notch - safe area */
+  @supports (padding: max(0px)){
+    .wrap{ padding-bottom:max(28px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<section class="wrap">
+  <div class="card">
+    <div class="head">
+      <div class="logo">YAZA<span>LIB.</span></div>
+      <div><span class="badge">📚 MALAWI'S DIGITAL LIBRARY</span></div>
+      <h2>Welcome back, Learner</h2>
+      <p>Continue reading where you left off. Your books are waiting.</p>
+    </div>
+
+    <div class="body">
+      {% include 'includes/alerts.html' %}
+
+      {% if request.GET.command == 'verification' %}
+        <div class="verify-box">
+          <div style="font-size:30px;">📩</div>
+          <b>Check your email!</b><br>
+          Thank you for registering with YAZALIB. We have sent a verification email to <b>{{ request.GET.email }}</b>. Please verify to start learning.<br><br>
+          Already verified? <a href="{% url 'login' %}">Login now →</a>
+        </div>
+      {% else %}
+
+        <form action="{% url 'login' %}" method="POST" autocomplete="on">
+          {% csrf_token %}
+
+          <div class="field">
+            <label>Email Address</label>
+            <div class="input-wrap">
+              <i>✉️</i>
+              <input type="email" name="email" placeholder="e.g. you@gmail.com" required autocomplete="email" inputmode="email">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Password <a href="{% url 'password_reset' %}">Forgot?</a></label>
+            <div class="input-wrap">
+              <i>🔒</i>
+              <input type="password" name="password" placeholder="Your password" required autocomplete="current-password">
+            </div>
+          </div>
+
+          <div class="row-flex">
+            <label class="check"><input type="checkbox" name="remember" checked> Remember me</label>
+            <a class="forgot" href="{% url 'password_reset' %}">Forgot Password?</a>
+          </div>
+
+          <button type="submit" class="btn">Log In &amp; Continue Learning →</button>
+          <div class="trust">🔒 Safe for students • Your progress is saved</div>
+
+          <div class="divider">— NEW TO YAZALIB? —</div>
+          <div class="continue">
+            📖 <b>Free books, past papers &amp; notes</b><br>
+            Join 1,000+ learners in Malawi
+          </div>
+        </form>
+
+        <p class="foot">Don't have an account? <a href="{% url 'register' %}">Create Free Account</a></p>
+        <p class="quote">"Study with us and progress."<br>- Keep learning with YAZALIB. your success matters most!!</p>
+
+      {% endif %}
+    </div>
+  </div>
 </section>
 
-{% endblock %}
+</body>
+</html>
