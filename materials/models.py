@@ -4,11 +4,13 @@ from django.conf import settings
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
 import pymupdf
+from cloudinary.models import CloudinaryField
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True, blank=True)
-    cat_image = models.FileField(upload_to='cat_images/', blank=True)
+    # FIXED: Was FileField (deleted on Render) -> Now Cloudinary
+    cat_image = CloudinaryField(resource_type='image', folder='cat_images/', blank=True)
 
     class Meta:
         verbose_name = 'Category'
@@ -32,8 +34,10 @@ class Material(models.Model):
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE, related_name='materials'
     )
-    file = models.FileField(upload_to='materials/', blank=True)
-    thumbnail = models.ImageField(upload_to='thumbnails/', blank=True, null=True)
+    # FIXED: PDF must be resource_type='raw' or Cloudinary rejects it
+    file = CloudinaryField(resource_type='raw', folder='materials/', blank=True)
+    # FIXED: Thumbnail now goes to Cloudinary too
+    thumbnail = CloudinaryField(resource_type='image', folder='thumbnails/', blank=True, null=True)
     page_count = models.IntegerField(default=0)
     file_size = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -52,7 +56,7 @@ class Material(models.Model):
                 counter += 1
             self.slug = slug
 
-        # FIRST save to get file on disk
+        # FIRST save to get file on Cloudinary
         super().save(*args, **kwargs)
 
         # SECOND part - thumbnail + metadata (only if file exists and thumbnail not yet created)
@@ -110,7 +114,8 @@ class Bookmark(models.Model):
 
 class Sponsor(models.Model):
     name = models.CharField(max_length=100)  # e.g. MUBAS, NBS Bank
-    logo = models.ImageField(upload_to='sponsors/', blank=True, null=True)
+    # FIXED: Was ImageField -> Now Cloudinary
+    logo = CloudinaryField(resource_type='image', folder='sponsors/', blank=True, null=True)
     contact_person = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
@@ -130,7 +135,8 @@ class Campaign(models.Model):
     sponsor = models.ForeignKey(Sponsor, on_delete=models.CASCADE, related_name='campaigns')
     title = models.CharField(max_length=200)  # e.g. September Intake Banner
     description = models.TextField(blank=True)
-    image = models.ImageField(upload_to='campaigns/', blank=True, null=True)
+    # FIXED: Was ImageField -> Now Cloudinary
+    image = CloudinaryField(resource_type='image', folder='campaigns/', blank=True, null=True)
     link = models.URLField(blank=True)  # e.g. Apply Now link
     target = models.CharField(max_length=100, default="All students")  # e.g. Form 4, Lilongwe
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
