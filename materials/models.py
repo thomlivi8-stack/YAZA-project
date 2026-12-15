@@ -91,6 +91,15 @@ class Material(models.Model):
     def get_url(self):
         return reverse('material_detail', args=[self.category.slug, self.slug])
 
+    def download_url(self):
+        if not self.file:
+            return ""
+        url = self.file.url
+        # Cloudinary: /upload/ -> /upload/fl_attachment/ forces download
+        if "/upload/" in url:
+            return url.replace("/upload/", "/upload/fl_attachment/", 1)
+        return url
+
     def __str__(self):
         return self.title
 
