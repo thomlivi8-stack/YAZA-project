@@ -11,12 +11,16 @@
       <div style="background:#143628; border-radius:15px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.2);">
         {% if m.thumbnail %}
           <img src="{{ m.thumbnail.url }}" style="width:100%; height:220px; object-fit:contain; background:white; display:block;">
+        {% elif m.file %}
+          <div style="background:white; height:220px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+            <embed src="{{ m.file.url }}#page=1&toolbar=0&navpanes=0&scrollbar=0" type="application/pdf" style="width:100%; height:100%; pointer-events:none;">
+          </div>
         {% else %}
           <div style="background:white; height:220px; display:flex; align-items:center; justify-content:center; color:#333; font-weight:bold;">PDF</div>
         {% endif %}
         <div style="padding:12px 15px; color:white;">
           <div style="font-weight:600; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ m.title }}</div>
-          <div style="font-size:13px; color:#b5d1c3; margin-top:3px;">{{ m.page_count }} pages • {{ m.file_size }} • PDF</div>
+          <div style="font-size:13px; color:#b5d1c3; margin-top:3px;">{% if m.page_count %}{{ m.page_count }} pages • {% endif %}{{ m.file_size }} • PDF</div>
         </div>
       </div>
     </a>
