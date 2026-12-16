@@ -1,8 +1,14 @@
 <div style="max-width:320px; background:white; border-radius:16px; overflow:hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.12); font-family: sans-serif; border:1px solid #e5e7eb; margin-top:15px;">
 
-    <!-- Thumbnail -->
+    <!-- Thumbnail - FAST first, embed only if no thumbnail -->
     <div style="background:#f8fafc; height:200px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-        <embed src="{{ material.file.url }}#page=1&toolbar=0&navpanes=0&scrollbar=0" type="application/pdf" style="width:100%; height:100%; pointer-events:none;">
+        {% if material.thumbnail %}
+            <img src="{{ material.thumbnail.url }}" style="width:100%; height:100%; object-fit:cover;" alt="{{ material.title }}">
+        {% elif material.file %}
+            <embed src="{{ material.file.url }}#page=1&toolbar=0&navpanes=0&scrollbar=0" type="application/pdf" style="width:100%; height:100%; pointer-events:none;">
+        {% else %}
+            <div style="font-size:40px;">📄</div>
+        {% endif %}
     </div>
 
     <!-- Info Bar -->
@@ -11,7 +17,7 @@
             {{ material.title }}
         </div>
         <div style="color:#A7F3D0; font-size:13px; margin-top:2px;">
-            {{ material.page_count }} pages • {{ material.file_size }} • PDF
+            {% if material.page_count %}{{ material.page_count }} pages • {% endif %}{{ material.file_size }} • PDF
         </div>
     </div>
 
@@ -21,7 +27,7 @@
            style="flex:1; background:#f3f4f6; color:#111827; text-decoration:none; padding:10px; border-radius:10px; text-align:center; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; gap:6px;">
            👁 View
         </a>
-        <a href="{{ material.download_url }}" download
+        <a href="{{ material.download_url }}"
            style="flex:1; background:#0A84FF; color:white; text-decoration:none; padding:10px; border-radius:10px; text-align:center; font-weight:600; font-size:14px; display:flex; align-items:center; justify-content:center; gap:6px;">
            ⬇ Download
         </a>
