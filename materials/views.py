@@ -2,6 +2,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from django.db.models import Q
+from django.http import HttpResponse
+import pymupdf
 from .models import Category, Material, Bookmark, Sponsor, Campaign
 
 # ==========================================
@@ -128,3 +130,29 @@ def owner_campaign_action(request, pk):
         campaign.status = 'active'
     campaign.save()
     return redirect('owner_sponsors')
+
+# ==========================================
+# ONE-TIME FIX - PAGE COUNT FOR OLD MATERIALS
+# DELETE AFTER USE - Render free has no shell
+# ==========================================
+@login_required(login_url='/accounts/login/')
+def fix_page_counts(request):
+    if not request.user.is_superuser:
+        return HttpResponse("Not allowed")
+    
+    fixed = 0
+    for m in Material.objects.all():
+        if m.file and m.page_count == 0:
+            try:
+                m.file.open()
+                data = m.file.read()
+                m.file.close()
+                doc = pymupdf.open(stream=data, filetype="pdf")
+                m.page_count = len(doc)
+                doc.close()
+                m.save(update_fields=['page_count'])
+                fixed += 1
+            except Exception as e:
+                print(f"FAILED {m.title}: {e}")
+    
+    return HttpResponse(f"Done! Fixed {fixed} materials. Now delete this view.")
