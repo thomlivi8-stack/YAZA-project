@@ -9,7 +9,6 @@ urlpatterns = [
     path('category/<slug:cat_slug>/<slug:slug>/', views.material_detail, name='material_detail'),
     path('bookmarks/', views.bookmarks, name='bookmarks'),
     path('bookmark/toggle/<int:material_id>/', views.toggle_bookmark, name='toggle_bookmark'),
-    path('fix-page-counts-12345/', views.fix_page_counts, name='fix_page_counts'),
 
     # NEW - OWNER SPONSOR DASHBOARD - Only superuser can open
     path('owner/sponsors/', views.owner_sponsors, name='owner_sponsors'),
