@@ -6,6 +6,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>YAZA - Study Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><style>
+    /* ===== YAZA LOGO - Bootstrap-proof ===== */
+    .yaza-logo{
+        width:38px !important;
+        height:38px !important;
+        min-width:38px !important;
+        min-height:38px !important;
+        max-width:38px !important;
+        max-height:38px !important;
+        object-fit:contain !important;
+        border-radius:8px !important;
+        display:block !important;
+        flex-shrink:0 !important;
+    }
+    .yaza-brand{
+        display:flex !important;
+        align-items:center !important;
+        gap:8px !important;
+        text-decoration:none !important;
+    }
+    .yaza-brand-text{
+        color:#0616f5 !important;
+        font-size:26px !important;
+        font-weight:800 !important;
+        line-height:1 !important;
+        margin:0 !important;
+    }
     .hero {
         background: linear-gradient(135deg, #217af0 0%, #1a5fd4 100%);
         color: #fff;
@@ -80,10 +106,10 @@
         .thumb-img { height: 135px !important; }
         .search-pill input { font-size: 14px !important; padding: 10px 10px 10px 35px !important; }
         .search-pill button { padding: 8px 16px !important; font-size: 14px; }
-        /* No hover lag on cheap phones */
         .card-hover:hover { transform: none !important; box-shadow: 0 4px 10px rgba(0,0,0,0.08) !important; }
-        /* Bigger tap targets for fingers */
         .btn { min-height: 38px; }
+        .yaza-logo{ width:32px !important; height:32px !important; max-width:32px !important; max-height:32px !important; }
+        .yaza-brand-text{ font-size:22px !important; }
     }
     /* ===== TABLET / BIG PHONE ===== */
     @media (min-width: 577px) and (max-width: 991px) {
@@ -102,9 +128,10 @@
 </head><body>
 <nav class="navbar navbar-light bg-white shadow-sm sticky-top">
     <div class="container d-flex justify-content-start align-items-center">
-      <a class="navbar-brand fw-bold m-0" style="color:#0616f5; font-size: 26px;" href="{% url 'home' %}">
-        YAZA
-     </a>
+      <a class="yaza-brand" href="{% url 'home' %}">
+        <img src="{% static 'images/1.png' %}" alt="YAZA" class="yaza-logo" width="38" height="38">
+        <span class="yaza-brand-text">YAZA</span>
+      </a>
     </div>
     <div class="container d-flex justify-content-center align-items-center gap-2 py-2 border-top flex-wrap">
         <span class="small text-muted d-none d-md-inline">
@@ -278,7 +305,7 @@
                         </h6>
                         <small class="text-muted">
                             {{ mat.created_at|date:"M d, Y" }}
-                            • {{ mat.page_count }} pages
+                            • {% if mat.page_count %}{{ mat.page_count }} pages{% else %}PDF{% endif %}
                         </small>
                         <a href="{{ mat.get_url }}"
                            class="btn btn-sm btn-outline-success mt-3 w-100 rounded-pill">
@@ -345,7 +372,7 @@
                                     </h6>
                                     <small class="text-muted">
                                         {{ mat.created_at|date:"M d, Y" }}
-                                        • {{ mat.page_count }} pages
+                                        • {% if mat.page_count %}{{ mat.page_count }} pages{% else %}PDF{% endif %}
                                     </small>
                                     <a href="{{ mat.get_url }}"
                                        class="btn btn-sm btn-outline-success mt-3 w-100 rounded-pill">
