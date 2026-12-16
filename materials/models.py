@@ -59,8 +59,8 @@ class Material(models.Model):
         # FIRST save to get file on Cloudinary
         super().save(*args, **kwargs)
 
-        # SECOND part - thumbnail + metadata (only if file exists and thumbnail not yet created)
-        if self.file and not self.thumbnail:
+        # SECOND part - metadata + thumbnail
+        if self.file:
             try:
                 size = self.file.size
                 if size < 1024 * 1024:
@@ -75,11 +75,13 @@ class Material(models.Model):
                 doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
                 self.page_count = len(doc)
 
-                page = doc.load_page(0)
-                pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-                
-                thumb_name = f"{self.slug}_thumb.png"
-                self.thumbnail.save(thumb_name, ContentFile(pix.tobytes("png")), save=False)
+                # Only make thumbnail if missing - don't redo every save
+                if not self.thumbnail:
+                    page = doc.load_page(0)
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
+                    thumb_name = f"{self.slug}_thumb.png"
+                    self.thumbnail.save(thumb_name, ContentFile(pix.tobytes("png")), save=False)
+
                 doc.close()
 
                 # save only new fields, avoid infinite loop
