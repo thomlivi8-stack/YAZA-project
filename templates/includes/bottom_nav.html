@@ -6,10 +6,10 @@
     <a href="{% url 'home' %}#materials" class="text-decoration-none text-secondary">
       <div class="fs-4 lh-1">📚</div><small>Materials</small>
     </a>
-    <a href="#" class="text-decoration-none text-secondary">
+    <a href="{% url 'discussion' %}" class="text-decoration-none {% if request.resolver_match.url_name == 'discussion' or request.resolver_match.url_name == 'group_chat' or request.resolver_match.url_name == 'group_create' %}text-primary{% else %}text-secondary{% endif %}">
       <div class="fs-4 lh-1">💬</div><small>Discussion</small>
     </a>
-    <a href="#" class="text-decoration-none text-secondary position-relative">
+    <a href="{% url 'inbox' %}" class="text-decoration-none {% if request.resolver_match.url_name == 'inbox' or request.resolver_match.url_name == 'private_chat' %}text-primary{% else %}text-secondary{% endif %} position-relative">
       <div class="fs-4 lh-1">📥</div><small>Inbox</small>
       {% if unread_count %}<span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-danger">{{ unread_count }}</span>{% endif %}
     </a>
