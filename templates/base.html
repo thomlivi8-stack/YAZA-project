@@ -1,11 +1,55 @@
+{% load static %}
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<title>YAZA</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}YAZA - Study Portal{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+    .yaza-logo{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important;object-fit:contain!important;border-radius:8px!important;display:block!important;flex-shrink:0!important;}
+    .yaza-brand{display:flex!important;align-items:center!important;gap:8px!important;text-decoration:none!important;}
+    .yaza-brand-text{color:#0616f5!important;font-size:26px!important;font-weight:800!important;line-height:1!important;margin:0!important;}
+    .hero{background:linear-gradient(135deg,#217af0 0%,#1a5fd4 100%);color:#fff;padding:80px 0;}
+    .card-hover{transition:all .2s ease;}
+    .card-hover:hover{transform:translateY(-6px);box-shadow:0 12px 30px rgba(0,0,0,0.12);}
+    .search-pill{max-width:600px;margin:30px auto 0;background:white;border-radius:50px;padding:6px;display:flex;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,0.2);}
+    .search-pill input{flex:1;border:none;outline:none;padding:12px 12px 12px 45px;font-size:16px;background:transparent;color:#000;}
+    .search-icon{position:absolute;left:18px;color:#94a3b8;}
+    .category-heading{border-left:4px solid #198754;padding-left:12px;}
+    .thumb-img{height:180px;object-fit:cover;width:100%;background:#e9ecef;}
+    .sponsor-card{border:1px solid #FFE082;background:#FFFBEB;border-radius:16px;overflow:hidden;}
+    .sponsor-img{height:170px;object-fit:cover;width:100%;background:#fff;}
+    .sponsor-badge{font-size:11px;letter-spacing:1px;font-weight:700;color:#856404;}
+    body{padding-bottom:75px;} /* space for bottom nav */
+    .bottom-nav a{flex:1;}
+    @media (max-width:576px){
+        .hero{padding:36px 0!important;} .hero h1{font-size:24px!important;line-height:1.3;} .hero p{font-size:14px!important;}
+        .sponsor-img{height:115px!important;} .thumb-img{height:135px!important;}
+        .search-pill input{font-size:14px!important;padding:10px 10px 10px 35px!important;}
+        .search-pill button{padding:8px 16px!important;font-size:14px;}
+        .card-hover:hover{transform:none!important;box-shadow:0 4px 10px rgba(0,0,0,0.08)!important;}
+        .btn{min-height:38px;}
+        .yaza-logo{width:32px!important;height:32px!important;max-width:32px!important;max-height:32px!important;}
+        .yaza-brand-text{font-size:22px!important;}
+    }
+    @media (min-width:577px) and (max-width:991px){.hero{padding:60px 0;}.sponsor-img{height:150px;}.thumb-img{height:160px;}}
+    @media (min-width:992px){.hero{padding:80px 0;}.container{max-width:1140px;}.sponsor-img{height:180px;}.thumb-img{height:180px;}}
+    </style>
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
-{% block content %}{% endblock %}
+    {% include 'includes/navbar.html' %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="text-center py-4 small text-muted border-top">YAZA &copy; 2026 MADE AT CUNIMA
+    • <span class="badge bg-success rounded-pill">100% FREE FOR STUDENTS AND TEACHERS</span>
+    </footer>
+
+    {% include 'includes/bottom_nav.html' %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>
