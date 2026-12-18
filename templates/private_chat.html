@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ other.username }} - YAZA{% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:700px;">
+  <a href="{% url 'inbox' %}" class="text-decoration-none small">← Inbox</a>
+  <h5 class="fw-bold mt-1 mb-3">{{ other.first_name|default:other.username }} <small class="text-muted">@{{ other.username }}</small></h5>
+
+  <div class="bg-light rounded-4 p-3 mb-3" style="min-height:300px;">
+    {% for msg in messages %}
+      {% if msg.sender == user %}
+        <div class="d-flex justify-content-end mb-2"><div class="bg-primary text-white rounded-4 px-3 py-2" style="max-width:80%;">
+          <div>{{ msg.text|linebreaksbr }}</div><small class="opacity-75" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+        </div></div>
+      {% else %}
+        <div class="d-flex justify-content-start mb-2"><div class="bg-white shadow-sm rounded-4 px-3 py-2" style="max-width:80%;">
+          <div>{{ msg.text|linebreaksbr }}</div><small class="text-muted" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+        </div></div>
+      {% endif %}
+    {% empty %}<p class="text-center text-muted small py-5">Say hello 👋</p>{% endfor %}
+  </div>
+
+  <form method="POST" class="d-flex gap-2">
+    {% csrf_token %}
+    <input name="text" class="form-control rounded-pill" placeholder="Type message..." autocomplete="off" required>
+    <button class="btn btn-primary rounded-pill px-4 fw-bold">Send</button>
+  </form>
+</div>
+<script>window.scrollTo(0, document.body.scrollHeight);</script>
+{% endblock %}

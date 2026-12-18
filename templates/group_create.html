@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Create Group - YAZA{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:600px;">
+  <a href="{% url 'discussion' %}" class="text-decoration-none small">← Back to groups</a>
+  <h4 class="fw-bold mt-2 mb-3">Create Group</h4>
+  <form method="POST" class="card border-0 shadow-sm"><div class="card-body">
+    {% csrf_token %}
+    <label class="form-label fw-bold small">Group name *</label>
+    <input name="name" class="form-control mb-3" placeholder="e.g. Biology Form 4" maxlength="100" required>
+    <label class="form-label fw-bold small">Subject</label>
+    <input name="subject" class="form-control mb-3" placeholder="e.g. Biology" maxlength="50">
+    <label class="form-label fw-bold small">Description</label>
+    <textarea name="description" class="form-control mb-3" rows="3" placeholder="What will you discuss?"></textarea>
+    <button class="btn btn-primary w-100 rounded-pill fw-bold">Create & Add Members →</button>
+  </div></form>
+</div>
+{% endblock %}

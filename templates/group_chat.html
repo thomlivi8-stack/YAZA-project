@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}{{ group.name }} - YAZA{% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:700px;">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div>
+      <a href="{% url 'discussion' %}" class="text-decoration-none small">← Groups</a>
+      <h5 class="fw-bold mb-0">{{ group.name }}</h5>
+      <small class="text-muted">{{ group.subject }} • {{ members|length }} members</small>
+    </div>
+    {% if is_admin %}
+      <a href="{% url 'group_add_members' group.id %}" class="btn btn-primary btn-sm rounded-pill">+ Add</a>
+    {% endif %}
+  </div>
+
+  <details class="mb-3">
+    <summary class="small text-primary">👥 View members</summary>
+    <div class="card border-0 shadow-sm mt-2"><div class="card-body py-2">
+      {% for m in members %}
+        <div class="d-flex justify-content-between align-items-center py-1">
+          <span class="small">{{ m.user.first_name|default:m.user.username }} <span class="text-muted">@{{ m.user.username }}</span>
+          {% if m.is_admin %}<span class="badge bg-primary rounded-pill">Admin</span>{% endif %}</span>
+          {% if group.created_by == user and m.user != user %}
+            <form method="POST" action="{% url 'group_remove_member' group.id m.user.id %}" onsubmit="return confirm('Remove this member?')">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-danger rounded-pill py-0">Remove</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div></div>
+  </details>
+
+  <div class="bg-light rounded-4 p-3 mb-3" style="min-height:300px;">
+    {% for msg in messages %}
+      {% if msg.sender == user %}
+        <div class="d-flex justify-content-end mb-2"><div class="bg-primary text-white rounded-4 px-3 py-2" style="max-width:80%;">
+          <div>{{ msg.text|linebreaksbr }}</div>
+          <small class="opacity-75" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+        </div></div>
+      {% else %}
+        <div class="d-flex justify-content-start mb-2"><div class="bg-white shadow-sm rounded-4 px-3 py-2" style="max-width:80%;">
+          <small class="fw-bold text-primary d-block">{{ msg.sender.first_name|default:msg.sender.username }}</small>
+          <div>{{ msg.text|linebreaksbr }}</div>
+          <small class="text-muted" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+        </div></div>
+      {% endif %}
+    {% empty %}
+      <p class="text-center text-muted small py-5">No messages yet. Start discussion 👋</p>
+    {% endfor %}
+  </div>
+
+  <form method="POST" class="d-flex gap-2">
+    {% csrf_token %}
+    <input name="text" class="form-control rounded-pill" placeholder="Type message..." autocomplete="off" required>
+    <button class="btn btn-primary rounded-pill px-4 fw-bold">Send</button>
+  </form>
+</div>
+<script>window.scrollTo(0, document.body.scrollHeight);</script>
+{% endblock %}

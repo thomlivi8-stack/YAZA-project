@@ -4,8 +4,10 @@ from django.views.decorators.http import require_POST
 from django.db.models import Q
 from django.http import HttpResponse
 import pymupdf
-from .models import Category, Material, Bookmark, Sponsor, Campaign
-
+from django.contrib.auth import get_user_model
+from django.db.models import Count
+from .models import Category, Material, Bookmark, Sponsor, Campaign, Group, GroupMember, GroupMessage, PrivateMessage
+User = get_user_model()
 # ==========================================
 # HOMEPAGE
 # ==========================================
@@ -130,3 +132,99 @@ def owner_campaign_action(request, pk):
         campaign.status = 'active'
     campaign.save()
     return redirect('owner_sponsors')
+
+# =========================================================
+# DISCUSSION GROUPS - everyone creates, adds whoever they want
+# =========================================================
+@login_required(login_url='/accounts/login/')
+def discussion_list(request):
+    groups = Group.objects.filter(members=request.user).annotate(member_count=Count('members', distinct=True)).order_by('-created_at')
+    return render(request, 'discussion_list.html', {'groups': groups})
+
+@login_required(login_url='/accounts/login/')
+def group_create(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        if name:
+            group = Group.objects.create(
+                name=name[:100],
+                subject=request.POST.get('subject', '').strip()[:50],
+                description=request.POST.get('description', '').strip(),
+                created_by=request.user,
+            )
+            GroupMember.objects.create(group=group, user=request.user, is_admin=True)
+            return redirect('group_add_members', group_id=group.id)
+    return render(request, 'group_create.html')
+
+@login_required(login_url='/accounts/login/')
+def group_chat(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+    if request.method == 'POST':
+        text = request.POST.get('text', '').strip()
+        if text:
+            GroupMessage.objects.create(group=group, sender=request.user, text=text)
+        return redirect('group_chat', group_id=group.id)
+    messages = group.messages.select_related('sender')
+    members = group.memberships.select_related('user')
+    is_admin = members.filter(user=request.user, is_admin=True).exists()
+    return render(request, 'group_chat.html', {'group': group, 'messages': messages, 'members': members, 'is_admin': is_admin})
+
+@login_required(login_url='/accounts/login/')
+def group_add_members(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+    if not group.memberships.filter(user=request.user, is_admin=True).exists():
+        return redirect('group_chat', group_id=group.id)
+    if request.method == 'POST':
+        for uid in request.POST.getlist('user_ids'):
+            user = User.objects.filter(id=uid).first()
+            if user:
+                GroupMember.objects.get_or_create(group=group, user=user)
+        return redirect('group_chat', group_id=group.id)
+    q = request.GET.get('q', '').strip()
+    users = User.objects.exclude(id__in=group.members.values_list('id', flat=True))
+    if q:
+        users = users.filter(Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q))
+    return render(request, 'group_add_members.html', {'group': group, 'users': users[:50], 'q': q})
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def group_remove_member(request, group_id, user_id):
+    group = get_object_or_404(Group, id=group_id, created_by=request.user)
+    if user_id != request.user.id:
+        GroupMember.objects.filter(group=group, user_id=user_id).delete()
+    return redirect('group_chat', group_id=group.id)
+
+# =========================================================
+# INBOX - private messages
+# =========================================================
+@login_required(login_url='/accounts/login/')
+def inbox(request):
+    msgs = PrivateMessage.objects.filter(Q(sender=request.user) | Q(receiver=request.user)).select_related('sender', 'receiver').order_by('-created_at')
+    seen, conversations = set(), []
+    for m in msgs:
+        other = m.receiver if m.sender == request.user else m.sender
+        if other.id not in seen:
+            seen.add(other.id)
+            unread = PrivateMessage.objects.filter(sender=other, receiver=request.user, is_read=False).count()
+            conversations.append({'user': other, 'last': m, 'unread': unread})
+    q = request.GET.get('q', '').strip()
+    users = User.objects.exclude(id=request.user.id)
+    if q:
+        users = users.filter(Q(username__icontains=q) | Q(first_name__icontains=q))
+    return render(request, 'inbox.html', {'conversations': conversations, 'users': users[:50] if q else [], 'q': q})
+
+@login_required(login_url='/accounts/login/')
+def private_chat(request, username):
+    other = get_object_or_404(User, username=username)
+    if other == request.user:
+        return redirect('inbox')
+    if request.method == 'POST':
+        text = request.POST.get('text', '').strip()
+        if text:
+            PrivateMessage.objects.create(sender=request.user, receiver=other, text=text)
+        return redirect('private_chat', username=username)
+    PrivateMessage.objects.filter(sender=other, receiver=request.user, is_read=False).update(is_read=True)
+    messages = PrivateMessage.objects.filter(
+        Q(sender=request.user, receiver=other) | Q(sender=other, receiver=request.user)
+    ).select_related('sender')
+    return render(request, 'private_chat.html', {'other': other, 'messages': messages})
