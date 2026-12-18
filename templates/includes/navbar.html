@@ -1,0 +1,22 @@
+{% load static %}
+<nav class="navbar navbar-light bg-white shadow-sm sticky-top">
+    <div class="container d-flex justify-content-start align-items-center">
+      <a class="yaza-brand" href="{% url 'home' %}">
+        <img src="{% static 'images/yaza-logo.png' %}" class="yaza-logo" width="38" height="38">
+        <span class="yaza-brand-text">YAZA</span>
+      </a>
+    </div>
+    <div class="container d-flex justify-content-center align-items-center gap-2 py-2 border-top flex-wrap">
+        <span class="small text-muted d-none d-md-inline">Study Portal • 100% Free</span>
+        {% if user.is_authenticated %}
+            <small class="text-muted">TAKULANDILANI, {{ user.first_name|default:user.username }}</small>
+            <a href="{% url 'bookmarks' %}" class="btn btn-outline-primary btn-sm rounded-pill">🔖 Saved</a>
+            <a href="{% url 'logout' %}" class="small text-decoration-none">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-sm btn-outline-dark rounded-pill">Login</a>
+            <a href="{% url 'register' %}" class="btn btn-sm btn-dark rounded-pill">Register</a>
+        {% endif %}
+        <a href="{% url 'home' %}#materials" class="btn btn-success btn-sm rounded-pill">Materials {{ total_count }}</a>
+        <a href="https://wa.me/265998838491?text=Hi%20YAZA,%20I%20need%20help" class="btn btn-success btn-sm rounded-pill">Contact Us</a>
+    </div>
+</nav>
