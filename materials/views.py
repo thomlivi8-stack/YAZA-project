@@ -8,25 +8,20 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count
 from .models import Category, Material, Bookmark, Sponsor, Campaign, Group, GroupMember, GroupMessage, PrivateMessage
 User = get_user_model()
+
 # ==========================================
 # HOMEPAGE
 # ==========================================
 def home(request):
     q = request.GET.get('q', '').strip()[:100]
-
     categories = Category.objects.all().order_by('name')
-
     materials_qs = Material.objects.select_related('category').order_by('-created_at')
-
     if q:
         materials_qs = materials_qs.filter(
             Q(title__icontains=q) |
             Q(category__name__icontains=q) |
             Q(slug__icontains=q)
         ).distinct()
-
-    # NEW: Students see ONLY active campaigns - pending/paused/rejected are hidden
-    active_campaigns = Campaign.objects.filter(status='active').select_related('sponsor')
     active_campaigns = Campaign.objects.filter(status='active').select_related('sponsor')[:2]
     return render(request, 'home.html', {
         'categories': categories,
@@ -34,7 +29,7 @@ def home(request):
         'total_count': Material.objects.count(),
         'result_count': materials_qs.count(),
         'q': q,
-        'campaigns': active_campaigns,  # NEW - use in home.html
+        'campaigns': active_campaigns,
     })
 
 # ==========================================
@@ -92,10 +87,8 @@ def search(request):
     return home(request)
 
 # =========================================================
-# NEW - OWNER SPONSOR DASHBOARD
-# Same database as Django Admin - Both will stay in sync
+# OWNER SPONSOR DASHBOARD
 # =========================================================
-
 def is_owner(user):
     return user.is_authenticated and user.is_superadmin
 
@@ -134,7 +127,7 @@ def owner_campaign_action(request, pk):
     return redirect('owner_sponsors')
 
 # =========================================================
-# DISCUSSION GROUPS - everyone creates, adds whoever they want
+# DISCUSSION GROUPS
 # =========================================================
 @login_required(login_url='/accounts/login/')
 def discussion_list(request):
@@ -161,8 +154,14 @@ def group_chat(request, group_id):
     group = get_object_or_404(Group, id=group_id, members=request.user)
     if request.method == 'POST':
         text = request.POST.get('text', '').strip()
-        if text:
-            GroupMessage.objects.create(group=group, sender=request.user, text=text)
+        attachment = request.FILES.get('attachment')
+        audio = request.FILES.get('audio')
+        if attachment and attachment.size > 10 * 1024 * 1024:
+            attachment = None
+        if audio and audio.size > 5 * 1024 * 1024:
+            audio = None
+        if text or attachment or audio:
+            GroupMessage.objects.create(group=group, sender=request.user, text=text, attachment=attachment, audio=audio)
         return redirect('group_chat', group_id=group.id)
     messages = group.messages.select_related('sender')
     members = group.memberships.select_related('user')
@@ -220,8 +219,14 @@ def private_chat(request, username):
         return redirect('inbox')
     if request.method == 'POST':
         text = request.POST.get('text', '').strip()
-        if text:
-            PrivateMessage.objects.create(sender=request.user, receiver=other, text=text)
+        attachment = request.FILES.get('attachment')
+        audio = request.FILES.get('audio')
+        if attachment and attachment.size > 10 * 1024 * 1024:
+            attachment = None
+        if audio and audio.size > 5 * 1024 * 1024:
+            audio = None
+        if text or attachment or audio:
+            PrivateMessage.objects.create(sender=request.user, receiver=other, text=text, attachment=attachment, audio=audio)
         return redirect('private_chat', username=username)
     PrivateMessage.objects.filter(sender=other, receiver=request.user, is_read=False).update(is_read=True)
     messages = PrivateMessage.objects.filter(

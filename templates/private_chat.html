@@ -9,21 +9,83 @@
     {% for msg in messages %}
       {% if msg.sender == user %}
         <div class="d-flex justify-content-end mb-2"><div class="bg-primary text-white rounded-4 px-3 py-2" style="max-width:80%;">
-          <div>{{ msg.text|linebreaksbr }}</div><small class="opacity-75" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+          {% if msg.attachment %}
+            {% if '.pdf' in msg.attachment.url %}
+              <a href="{{ msg.attachment.url }}" target="_blank" class="btn btn-light btn-sm rounded-pill mb-1">📄 Open PDF</a>
+            {% else %}
+              <a href="{{ msg.attachment.url }}" target="_blank"><img src="{{ msg.attachment.url }}" class="img-fluid rounded-3 mb-1" style="max-height:250px;"></a>
+            {% endif %}
+          {% endif %}
+          {% if msg.audio %}<audio controls src="{{ msg.audio.url }}" style="max-width:230px;" class="d-block mb-1"></audio>{% endif %}
+          {% if msg.text %}<div>{{ msg.text|linebreaksbr }}</div>{% endif %}
+          <small class="opacity-75" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
         </div></div>
       {% else %}
         <div class="d-flex justify-content-start mb-2"><div class="bg-white shadow-sm rounded-4 px-3 py-2" style="max-width:80%;">
-          <div>{{ msg.text|linebreaksbr }}</div><small class="text-muted" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
+          {% if msg.attachment %}
+            {% if '.pdf' in msg.attachment.url %}
+              <a href="{{ msg.attachment.url }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill mb-1">📄 Open PDF</a>
+            {% else %}
+              <a href="{{ msg.attachment.url }}" target="_blank"><img src="{{ msg.attachment.url }}" class="img-fluid rounded-3 mb-1" style="max-height:250px;"></a>
+            {% endif %}
+          {% endif %}
+          {% if msg.audio %}<audio controls src="{{ msg.audio.url }}" style="max-width:230px;" class="d-block mb-1"></audio>{% endif %}
+          {% if msg.text %}<div>{{ msg.text|linebreaksbr }}</div>{% endif %}
+          <small class="text-muted" style="font-size:11px;">{{ msg.created_at|date:"M d, H:i" }}</small>
         </div></div>
       {% endif %}
     {% empty %}<p class="text-center text-muted small py-5">Say hello 👋</p>{% endfor %}
   </div>
 
-  <form method="POST" class="d-flex gap-2">
+  <div id="fileName" class="small text-primary mb-1"></div>
+  <form method="POST" enctype="multipart/form-data" class="d-flex gap-2 align-items-center" id="chatForm">
     {% csrf_token %}
-    <input name="text" class="form-control rounded-pill" placeholder="Type message..." autocomplete="off" required>
+    <label for="attachment" class="btn btn-outline-secondary rounded-circle" title="Attach photo or PDF">📎</label>
+    <input type="file" name="attachment" id="attachment" accept="image/*,.pdf" class="d-none">
+    <input type="file" name="audio" id="audioInput" accept="audio/*" class="d-none">
+    <button type="button" id="micBtn" class="btn btn-outline-secondary rounded-circle" title="Voice note">🎤</button>
+    <input name="text" class="form-control rounded-pill" placeholder="Type message..." autocomplete="off">
     <button class="btn btn-primary rounded-pill px-4 fw-bold">Send</button>
   </form>
+  <small id="recStatus" class="text-danger"></small>
 </div>
-<script>window.scrollTo(0, document.body.scrollHeight);</script>
+
+<script>
+window.scrollTo(0, document.body.scrollHeight);
+const att = document.getElementById('attachment');
+att.addEventListener('change', () => {
+  if (att.files[0]) document.getElementById('fileName').textContent = '📎 ' + att.files[0].name + ' - press Send';
+});
+let recorder, chunks = [], recording = false;
+const micBtn = document.getElementById('micBtn');
+micBtn.addEventListener('click', async () => {
+  if (!recording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      recorder = new MediaRecorder(stream);
+      chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
+        const file = new File([blob], 'voice.webm', {type: blob.type});
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        document.getElementById('audioInput').files = dt.files;
+        document.getElementById('chatForm').submit();
+      };
+      recorder.start();
+      recording = true;
+      micBtn.textContent = '⏹️';
+      micBtn.classList.replace('btn-outline-secondary','btn-danger');
+      document.getElementById('recStatus').textContent = '🔴 Recording... tap ⏹️ to send';
+    } catch(e) {
+      alert('Microphone blocked. Allow microphone permission.');
+    }
+  } else {
+    recording = false;
+    recorder.stop();
+  }
+});
+</script>
 {% endblock %}

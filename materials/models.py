@@ -186,7 +186,9 @@ class GroupMember(models.Model):
 class GroupMessage(models.Model):
     group = models.ForeignKey(Group, on_delete=models.CASCADE, related_name='messages')
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    text = models.TextField()
+    text = models.TextField(blank=True, default='')
+    attachment = CloudinaryField(resource_type='auto', folder='chat_files/', blank=True, null=True)
+    audio = CloudinaryField(resource_type='video', folder='chat_voice/', blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -195,7 +197,9 @@ class GroupMessage(models.Model):
 class PrivateMessage(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='sent_messages')
     receiver = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='received_messages')
-    text = models.TextField()
+    text = models.TextField(blank=True, default='')
+    attachment = CloudinaryField(resource_type='auto', folder='chat_files/', blank=True, null=True)
+    audio = CloudinaryField(resource_type='video', folder='chat_voice/', blank=True, null=True)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
