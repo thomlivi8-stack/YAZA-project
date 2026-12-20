@@ -10,18 +10,22 @@ urlpatterns = [
     path('bookmarks/', views.bookmarks, name='bookmarks'),
     path('bookmark/toggle/<int:material_id>/', views.toggle_bookmark, name='toggle_bookmark'),
 
-    # DISCUSSION GROUPS - everyone can create + add whoever they want
+    # DISCUSSION GROUPS
     path('discussion/', views.discussion_list, name='discussion'),
     path('discussion/create/', views.group_create, name='group_create'),
     path('discussion/<int:group_id>/', views.group_chat, name='group_chat'),
     path('discussion/<int:group_id>/add/', views.group_add_members, name='group_add_members'),
     path('discussion/<int:group_id>/remove/<int:user_id>/', views.group_remove_member, name='group_remove_member'),
+    path('discussion/message/<int:message_id>/edit/', views.group_message_edit, name='group_message_edit'),
+    path('discussion/message/<int:message_id>/delete/', views.group_message_delete, name='group_message_delete'),
 
     # INBOX - private messages
     path('inbox/', views.inbox, name='inbox'),
     path('inbox/<str:username>/', views.private_chat, name='private_chat'),
+    path('inbox/message/<int:message_id>/edit/', views.private_message_edit, name='private_message_edit'),
+    path('inbox/message/<int:message_id>/delete/', views.private_message_delete, name='private_message_delete'),
 
-    # NEW - OWNER SPONSOR DASHBOARD - Only superuser can open
+    # OWNER SPONSOR DASHBOARD
     path('owner/sponsors/', views.owner_sponsors, name='owner_sponsors'),
     path('owner/campaign/<int:pk>/action/', views.owner_campaign_action, name='owner_campaign_action'),
 ]

@@ -233,3 +233,45 @@ def private_chat(request, username):
         Q(sender=request.user, receiver=other) | Q(sender=other, receiver=request.user)
     ).select_related('sender')
     return render(request, 'private_chat.html', {'other': other, 'messages': messages})
+
+    # =========================================================
+# EDIT / DELETE MESSAGES
+# =========================================================
+@login_required(login_url='/accounts/login/')
+@require_POST
+def group_message_edit(request, message_id):
+    msg = get_object_or_404(GroupMessage, id=message_id, sender=request.user)
+    text = request.POST.get('text', '').strip()
+    if text:
+        msg.text = text
+        msg.save(update_fields=['text'])
+    return redirect('group_chat', group_id=msg.group_id)
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def group_message_delete(request, message_id):
+    msg = get_object_or_404(GroupMessage, id=message_id)
+    is_admin = msg.group.memberships.filter(user=request.user, is_admin=True).exists()
+    if msg.sender == request.user or is_admin:
+        group_id = msg.group_id
+        msg.delete()
+        return redirect('group_chat', group_id=group_id)
+    return redirect('group_chat', group_id=msg.group_id)
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def private_message_edit(request, message_id):
+    msg = get_object_or_404(PrivateMessage, id=message_id, sender=request.user)
+    text = request.POST.get('text', '').strip()
+    if text:
+        msg.text = text
+        msg.save(update_fields=['text'])
+    return redirect('private_chat', username=msg.receiver.username)
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def private_message_delete(request, message_id):
+    msg = get_object_or_404(PrivateMessage, id=message_id, sender=request.user)
+    username = msg.receiver.username
+    msg.delete()
+    return redirect('private_chat', username=username)
