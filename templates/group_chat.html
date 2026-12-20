@@ -16,8 +16,15 @@
     <div class="card border-0 shadow-sm mt-2"><div class="card-body py-2">
       {% for m in members %}
         <div class="d-flex justify-content-between align-items-center py-1">
-          <span class="small">{{ m.user.first_name|default:m.user.username }} <span class="text-muted">@{{ m.user.username }}</span>
-          {% if m.is_admin %}<span class="badge bg-primary rounded-pill">Admin</span>{% endif %}</span>
+          <a href="{% url 'profile_view' m.user.username %}" class="d-flex align-items-center gap-2 text-decoration-none">
+            {% if m.user.profile.photo %}
+              <img src="{{ m.user.profile.photo.url }}" class="rounded-circle" style="width:32px;height:32px;object-fit:cover;">
+            {% else %}
+              <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;font-size:13px;">{{ m.user.username|first|upper }}</span>
+            {% endif %}
+            <span class="small text-dark">{{ m.user.first_name|default:m.user.username }} <span class="text-muted">@{{ m.user.username }}</span>
+            {% if m.is_admin %}<span class="badge bg-primary rounded-pill">Admin</span>{% endif %}</span>
+          </a>
           {% if group.created_by == user and m.user != user %}
             <form method="POST" action="{% url 'group_remove_member' group.id m.user.id %}" onsubmit="return confirm('Remove this member?')">
               {% csrf_token %}<button class="btn btn-sm btn-outline-danger rounded-pill py-0">Remove</button>
@@ -61,7 +68,14 @@
       {% else %}
         <div class="d-flex flex-column align-items-start mb-2">
           <div class="bg-white shadow-sm rounded-4 px-3 py-2" style="max-width:80%;{% if is_admin %}cursor:pointer;{% endif %}" {% if is_admin %}onclick="toggleMenu({{ msg.id }})"{% endif %}>
-            <small class="fw-bold text-primary d-block">{{ msg.sender.first_name|default:msg.sender.username }}</small>
+            <a href="{% url 'profile_view' msg.sender.username %}" onclick="event.stopPropagation()" class="d-flex align-items-center gap-1 text-decoration-none mb-1">
+              {% if msg.sender.profile.photo %}
+                <img src="{{ msg.sender.profile.photo.url }}" class="rounded-circle" style="width:22px;height:22px;object-fit:cover;">
+              {% else %}
+                <span class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:22px;height:22px;font-size:10px;">{{ msg.sender.username|first|upper }}</span>
+              {% endif %}
+              <small class="fw-bold text-primary">{{ msg.sender.first_name|default:msg.sender.username }}</small>
+            </a>
             {% if msg.attachment %}
               {% if '.pdf' in msg.attachment.url %}
                 <a href="{{ msg.attachment.url }}" target="_blank" onclick="event.stopPropagation()" class="btn btn-outline-primary btn-sm rounded-pill mb-1">📄 Open PDF</a>
