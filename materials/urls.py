@@ -25,6 +25,10 @@ urlpatterns = [
     path('inbox/message/<int:message_id>/edit/', views.private_message_edit, name='private_message_edit'),
     path('inbox/message/<int:message_id>/delete/', views.private_message_delete, name='private_message_delete'),
 
+    # PROFILE
+    path('profile/edit/', views.profile_edit, name='profile_edit'),
+    path('profile/<str:username>/', views.profile_view, name='profile_view'),
+
     # OWNER SPONSOR DASHBOARD
     path('owner/sponsors/', views.owner_sponsors, name='owner_sponsors'),
     path('owner/campaign/<int:pk>/action/', views.owner_campaign_action, name='owner_campaign_action'),

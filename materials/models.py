@@ -205,3 +205,16 @@ class PrivateMessage(models.Model):
 
     class Meta:
         ordering = ['created_at']
+
+# ===== USER PROFILE =====
+class Profile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    photo = CloudinaryField(resource_type='image', folder='profiles/', blank=True, null=True)
+    bio = models.TextField(max_length=200, blank=True)
+    school = models.CharField(max_length=100, blank=True)
+    class_level = models.CharField(max_length=20, blank=True)  # e.g. Form 4, MSCE, JCE
+    district = models.CharField(max_length=50, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Profile - {self.user.username}"

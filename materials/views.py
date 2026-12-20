@@ -6,7 +6,7 @@ from django.http import HttpResponse
 import pymupdf
 from django.contrib.auth import get_user_model
 from django.db.models import Count
-from .models import Category, Material, Bookmark, Sponsor, Campaign, Group, GroupMember, GroupMessage, PrivateMessage
+from .models import Category, Material, Bookmark, Sponsor, Campaign, Group, GroupMember, GroupMessage, PrivateMessage, Profile
 User = get_user_model()
 
 # ==========================================
@@ -39,10 +39,7 @@ def home(request):
 def category_materials(request, slug):
     category = get_object_or_404(Category, slug=slug)
     materials = Material.objects.filter(category=category).order_by('-created_at')
-    return render(request, 'category.html', {
-        'category': category,
-        'materials': materials,
-    })
+    return render(request, 'category.html', {'category': category, 'materials': materials})
 
 # ==========================================
 # MATERIAL DETAIL
@@ -53,10 +50,7 @@ def material_detail(request, cat_slug, slug):
     is_bookmarked = False
     if request.user.is_authenticated:
         is_bookmarked = Bookmark.objects.filter(user=request.user, material=material).exists()
-    return render(request, 'material_detail.html', {
-        'material': material,
-        'is_bookmarked': is_bookmarked,
-    })
+    return render(request, 'material_detail.html', {'material': material, 'is_bookmarked': is_bookmarked})
 
 # ==========================================
 # BOOKMARKS
@@ -64,13 +58,8 @@ def material_detail(request, cat_slug, slug):
 @login_required(login_url='/accounts/login/')
 def bookmarks(request):
     saved = Bookmark.objects.filter(user=request.user).select_related('material', 'material__category').order_by('-created_at')
-    return render(request, 'bookmark.html', {
-        'bookmarks': saved,
-    })
+    return render(request, 'bookmark.html', {'bookmarks': saved})
 
-# ==========================================
-# TOGGLE BOOKMARK
-# ==========================================
 @login_required(login_url='/accounts/login/')
 @require_POST
 def toggle_bookmark(request, material_id):
@@ -80,9 +69,6 @@ def toggle_bookmark(request, material_id):
         bookmark.delete()
     return redirect(material.get_url())
 
-# ==========================================
-# SEARCH - reuses home
-# ==========================================
 def search(request):
     return home(request)
 
@@ -101,12 +87,8 @@ def owner_sponsors(request):
     rejected = Campaign.objects.filter(status='rejected').select_related('sponsor')
     sponsors = Sponsor.objects.all()
     return render(request, 'owner_sponsors.html', {
-        'pending': pending,
-        'active': active,
-        'paused': paused,
-        'rejected': rejected,
-        'sponsors': sponsors,
-        'pending_count': pending.count(),
+        'pending': pending, 'active': active, 'paused': paused,
+        'rejected': rejected, 'sponsors': sponsors, 'pending_count': pending.count(),
     })
 
 @login_required(login_url='/accounts/login/')
@@ -163,8 +145,8 @@ def group_chat(request, group_id):
         if text or attachment or audio:
             GroupMessage.objects.create(group=group, sender=request.user, text=text, attachment=attachment, audio=audio)
         return redirect('group_chat', group_id=group.id)
-    messages = group.messages.select_related('sender')
-    members = group.memberships.select_related('user')
+    messages = group.messages.select_related('sender', 'sender__profile')
+    members = group.memberships.select_related('user', 'user__profile')
     is_admin = members.filter(user=request.user, is_admin=True).exists()
     return render(request, 'group_chat.html', {'group': group, 'messages': messages, 'members': members, 'is_admin': is_admin})
 
@@ -231,10 +213,10 @@ def private_chat(request, username):
     PrivateMessage.objects.filter(sender=other, receiver=request.user, is_read=False).update(is_read=True)
     messages = PrivateMessage.objects.filter(
         Q(sender=request.user, receiver=other) | Q(sender=other, receiver=request.user)
-    ).select_related('sender')
+    ).select_related('sender', 'sender__profile')
     return render(request, 'private_chat.html', {'other': other, 'messages': messages})
 
-    # =========================================================
+# =========================================================
 # EDIT / DELETE MESSAGES
 # =========================================================
 @login_required(login_url='/accounts/login/')
@@ -275,3 +257,29 @@ def private_message_delete(request, message_id):
     username = msg.receiver.username
     msg.delete()
     return redirect('private_chat', username=username)
+
+# =========================================================
+# PROFILE
+# =========================================================
+@login_required(login_url='/accounts/login/')
+def profile_view(request, username):
+    profile_user = get_object_or_404(User, username=username)
+    profile, created = Profile.objects.get_or_create(user=profile_user)
+    return render(request, 'profile.html', {'profile_user': profile_user, 'profile': profile})
+
+@login_required(login_url='/accounts/login/')
+def profile_edit(request):
+    profile, created = Profile.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        request.user.first_name = request.POST.get('first_name', '').strip()[:30]
+        request.user.last_name = request.POST.get('last_name', '').strip()[:30]
+        request.user.save(update_fields=['first_name', 'last_name'])
+        profile.bio = request.POST.get('bio', '').strip()[:200]
+        profile.school = request.POST.get('school', '').strip()[:100]
+        profile.class_level = request.POST.get('class_level', '').strip()[:20]
+        profile.district = request.POST.get('district', '').strip()[:50]
+        if request.FILES.get('photo'):
+            profile.photo = request.FILES['photo']
+        profile.save()
+        return redirect('profile_view', username=request.user.username)
+    return render(request, 'profile_edit.html', {'profile': profile})
