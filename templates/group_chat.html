@@ -5,8 +5,17 @@
   <div class="d-flex justify-content-between align-items-center mb-2">
     <div>
       <a href="{% url 'discussion' %}" class="text-decoration-none small">← Groups</a>
-      <h5 class="fw-bold mb-0">{{ group.name }}</h5>
-      <small class="text-muted">{{ group.subject }} • {{ members|length }} members</small>
+      <a href="{% url 'group_profile' group.id %}" class="d-flex align-items-center gap-2 text-decoration-none mt-1">
+        {% if group.photo %}
+          <img src="{{ group.photo.url }}" class="rounded-circle" style="width:48px;height:48px;object-fit:cover;">
+        {% else %}
+          <span class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:22px;">👥</span>
+        {% endif %}
+        <span>
+          <span class="fw-bold text-dark d-block" style="font-size:17px;line-height:1.2;">{{ group.name }}</span>
+          <small class="text-muted">{{ group.subject }} • {{ members|length }} members • tap for profile</small>
+        </span>
+      </a>
     </div>
     {% if is_admin %}<a href="{% url 'group_add_members' group.id %}" class="btn btn-primary btn-sm rounded-pill">+ Add</a>{% endif %}
   </div>

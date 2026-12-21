@@ -4,12 +4,12 @@ from django.conf import settings
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
 import pymupdf
+import requests
 from cloudinary.models import CloudinaryField
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=100, unique=True, blank=True)
-    # FIXED: Was FileField (deleted on Render) -> Now Cloudinary
     cat_image = CloudinaryField(resource_type='image', folder='cat_images/', blank=True)
 
     class Meta:
@@ -31,12 +31,8 @@ class Category(models.Model):
 class Material(models.Model):
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=100, unique=True, blank=True)
-    category = models.ForeignKey(
-        Category, on_delete=models.CASCADE, related_name='materials'
-    )
-    # FIXED: PDF must be resource_type='raw' or Cloudinary rejects it
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='materials')
     file = CloudinaryField(resource_type='raw', folder='materials/', blank=True)
-    # FIXED: Thumbnail now goes to Cloudinary too
     thumbnail = CloudinaryField(resource_type='image', folder='thumbnails/', blank=True, null=True)
     page_count = models.IntegerField(default=0)
     file_size = models.CharField(max_length=20, blank=True)
@@ -46,7 +42,6 @@ class Material(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
-        # generate unique slug only once
         if not self.slug:
             base = slugify(self.title)
             slug = base
@@ -55,38 +50,33 @@ class Material(models.Model):
                 slug = f"{base}-{counter}"
                 counter += 1
             self.slug = slug
-
-        # FIRST save to get file on Cloudinary
         super().save(*args, **kwargs)
 
-        # SECOND part - metadata + thumbnail
-        if self.file:
+        # Only process PDF if thumbnail or page_count is missing
+        # This makes first page show in BOTH search and Study Materials
+        if self.file and (not self.thumbnail or not self.page_count):
             try:
-                size = self.file.size
+                response = requests.get(self.file.url, timeout=30)
+                response.raise_for_status()
+                pdf_bytes = response.content
+
+                size = len(pdf_bytes)
                 if size < 1024 * 1024:
                     self.file_size = f"{size / 1024:.0f} KB"
                 else:
                     self.file_size = f"{size / (1024 * 1024):.1f} MB"
 
-                self.file.open()
-                pdf_bytes = self.file.read()
-                self.file.close()
-
                 doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
                 self.page_count = len(doc)
 
-                # Only make thumbnail if missing - don't redo every save
-                if not self.thumbnail:
+                if not self.thumbnail and len(doc) > 0:
                     page = doc.load_page(0)
-                    pix = page.get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-                    thumb_name = f"{self.slug}_thumb.png"
-                    self.thumbnail.save(thumb_name, ContentFile(pix.tobytes("png")), save=False)
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
+                    thumb_name = f"{self.slug}_thumb.jpg"
+                    self.thumbnail.save(thumb_name, ContentFile(pix.tobytes("jpg")), save=False)
 
                 doc.close()
-
-                # save only new fields, avoid infinite loop
                 super().save(update_fields=['thumbnail', 'page_count', 'file_size'])
-
             except Exception as e:
                 print(f"Thumbnail error for {self.title}: {e}")
 
@@ -97,7 +87,6 @@ class Material(models.Model):
         if not self.file:
             return ""
         url = self.file.url
-        # Cloudinary: /upload/ -> /upload/fl_attachment/ forces download
         if "/upload/" in url:
             return url.replace("/upload/", "/upload/fl_attachment/", 1)
         return url
@@ -106,12 +95,8 @@ class Material(models.Model):
         return self.title
 
 class Bookmark(models.Model):
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='bookmarks'
-    )
-    material = models.ForeignKey(
-        Material, on_delete=models.CASCADE, related_name='bookmarked_by'
-    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='bookmarks')
+    material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='bookmarked_by')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -120,12 +105,8 @@ class Bookmark(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.material.title}"
 
-# ================= NEW - SPONSOR SYSTEM =================
-# Added by Meta AI - Django Admin will still work, this uses same database
-
 class Sponsor(models.Model):
-    name = models.CharField(max_length=100)  # e.g. MUBAS, NBS Bank
-    # FIXED: Was ImageField -> Now Cloudinary
+    name = models.CharField(max_length=100)
     logo = CloudinaryField(resource_type='image', folder='sponsors/', blank=True, null=True)
     contact_person = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)
@@ -144,12 +125,11 @@ class Campaign(models.Model):
         ('rejected', 'Rejected by Owner'),
     ]
     sponsor = models.ForeignKey(Sponsor, on_delete=models.CASCADE, related_name='campaigns')
-    title = models.CharField(max_length=200)  # e.g. September Intake Banner
+    title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    # FIXED: Was ImageField -> Now Cloudinary
     image = CloudinaryField(resource_type='image', folder='campaigns/', blank=True, null=True)
-    link = models.URLField(blank=True)  # e.g. Apply Now link
-    target = models.CharField(max_length=100, default="All students")  # e.g. Form 4, Lilongwe
+    link = models.URLField(blank=True)
+    target = models.CharField(max_length=100, default="All students")
     price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -161,12 +141,11 @@ class Campaign(models.Model):
         return f"{self.sponsor.name} - {self.title} - {self.status}"
 
 # ===== DISCUSSION GROUPS =====
-
-
 class Group(models.Model):
     name = models.CharField(max_length=100)
     subject = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
+    photo = CloudinaryField(resource_type='image', folder='group_photos/', blank=True, null=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='created_groups')
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, through='GroupMember', related_name='discussion_groups')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -212,7 +191,7 @@ class Profile(models.Model):
     photo = CloudinaryField(resource_type='image', folder='profiles/', blank=True, null=True)
     bio = models.TextField(max_length=200, blank=True)
     school = models.CharField(max_length=100, blank=True)
-    class_level = models.CharField(max_length=20, blank=True)  # e.g. Form 4, MSCE, JCE
+    class_level = models.CharField(max_length=20, blank=True)
     district = models.CharField(max_length=50, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 

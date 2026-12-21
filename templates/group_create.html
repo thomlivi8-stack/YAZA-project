@@ -4,8 +4,17 @@
 <div class="container py-4" style="max-width:600px;">
   <a href="{% url 'discussion' %}" class="text-decoration-none small">← Back to groups</a>
   <h4 class="fw-bold mt-2 mb-3">Create Group</h4>
-  <form method="POST" class="card border-0 shadow-sm"><div class="card-body">
+  <form method="POST" enctype="multipart/form-data" class="card border-0 shadow-sm"><div class="card-body">
     {% csrf_token %}
+
+    <div class="text-center mb-3">
+      <img id="photoPreview" src="" alt="" style="display:none;width:110px;height:110px;object-fit:cover;border-radius:50%;margin:0 auto 10px;">
+      <div id="photoPlaceholder" style="width:110px;height:110px;border-radius:50%;background:#e8f5ee;display:flex;align-items:center;justify-content:center;font-size:44px;margin:0 auto 10px;">👥</div>
+      <label class="form-label fw-bold small d-block">Group profile photo</label>
+      <input type="file" name="photo" accept="image/*" class="form-control" onchange="previewPhoto(this)">
+      <small class="text-muted">Optional. JPG or PNG.</small>
+    </div>
+
     <label class="form-label fw-bold small">Group name *</label>
     <input name="name" class="form-control mb-3" placeholder="e.g. Biology Form 4" maxlength="100" required>
     <label class="form-label fw-bold small">Subject</label>
@@ -15,4 +24,19 @@
     <button class="btn btn-primary w-100 rounded-pill fw-bold">Create & Add Members →</button>
   </div></form>
 </div>
+
+<script>
+function previewPhoto(input){
+  if(input.files && input.files[0]){
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var img = document.getElementById('photoPreview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+      document.getElementById('photoPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
 {% endblock %}

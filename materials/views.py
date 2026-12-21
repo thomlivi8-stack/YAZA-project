@@ -2,8 +2,6 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from django.db.models import Q
-from django.http import HttpResponse
-import pymupdf
 from django.contrib.auth import get_user_model
 from django.db.models import Count
 from .models import Category, Material, Bookmark, Sponsor, Campaign, Group, GroupMember, GroupMessage, PrivateMessage, Profile
@@ -125,6 +123,7 @@ def group_create(request):
                 name=name[:100],
                 subject=request.POST.get('subject', '').strip()[:50],
                 description=request.POST.get('description', '').strip(),
+                photo=request.FILES.get('photo'),
                 created_by=request.user,
             )
             GroupMember.objects.create(group=group, user=request.user, is_admin=True)
@@ -149,6 +148,45 @@ def group_chat(request, group_id):
     members = group.memberships.select_related('user', 'user__profile')
     is_admin = members.filter(user=request.user, is_admin=True).exists()
     return render(request, 'group_chat.html', {'group': group, 'messages': messages, 'members': members, 'is_admin': is_admin})
+
+@login_required(login_url='/accounts/login/')
+def group_profile(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+    members = group.memberships.select_related('user', 'user__profile').order_by('joined_at')
+    is_admin = members.filter(user=request.user, is_admin=True).exists()
+    return render(request, 'group_profile.html', {
+        'group': group,
+        'members': members,
+        'is_admin': is_admin,
+        'member_count': members.count(),
+    })
+
+@login_required(login_url='/accounts/login/')
+def group_edit(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+    is_admin = group.memberships.filter(user=request.user, is_admin=True).exists()
+    if group.created_by != request.user and not is_admin:
+        return redirect('group_profile', group_id=group.id)
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        if name:
+            group.name = name[:100]
+        group.subject = request.POST.get('subject', '').strip()[:50]
+        group.description = request.POST.get('description', '').strip()
+        if request.FILES.get('photo'):
+            group.photo = request.FILES['photo']
+        group.save()
+        return redirect('group_profile', group_id=group.id)
+    return render(request, 'group_edit.html', {'group': group})
+
+@login_required(login_url='/accounts/login/')
+@require_POST
+def group_leave(request, group_id):
+    group = get_object_or_404(Group, id=group_id, members=request.user)
+    if group.created_by == request.user:
+        return redirect('group_profile', group_id=group.id)
+    GroupMember.objects.filter(group=group, user=request.user).delete()
+    return redirect('discussion')
 
 @login_required(login_url='/accounts/login/')
 def group_add_members(request, group_id):
