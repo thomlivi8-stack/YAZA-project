@@ -3,6 +3,8 @@ from django.urls import reverse
 from django.conf import settings
 from django.utils.text import slugify
 from django.core.files.base import ContentFile
+import os
+import re
 import pymupdf
 import requests
 from cloudinary.models import CloudinaryField
@@ -25,7 +27,7 @@ class Category(models.Model):
         return self.name
 
 class Material(models.Model):
-    title = models.CharField(max_length=200)
+    title = models.CharField(max_length=200, blank=True)
     slug = models.SlugField(max_length=100, unique=True, blank=True)
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name='materials')
     file = CloudinaryField(resource_type='raw', folder='materials/', blank=True)
@@ -36,8 +38,12 @@ class Material(models.Model):
     class Meta:
         ordering = ['-created_at']
     def save(self, *args, **kwargs):
+        if not self.title and self.file:
+            filename = os.path.basename(str(self.file.name))
+            name = os.path.splitext(filename)[0]
+            self.title = re.sub(r'[-_]+', ' ', name).strip().title()[:200] or "Untitled Material"
         if not self.slug:
-            base = slugify(self.title)
+            base = slugify(self.title)[:90] or "material"
             slug = base
             counter = 1
             while Material.objects.filter(slug=slug).exclude(pk=self.pk).exists():
